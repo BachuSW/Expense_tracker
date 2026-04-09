@@ -16,18 +16,28 @@ app = Flask(__name__)
 MONGO_URI = os.getenv("MONGO_URI", "mongodb+srv://bachuw66_db_user:9zidMIXEqQUJWGyG@cluster0.tedf7mw.mongodb.net/?appName=Cluster0")
 DB_NAME   = os.getenv("MONGO_DB",  "expense_tracker")
 
+if not MONGO_URI:
+    print("❌ MONGO_URI environment variable not set")
+    sys.exit(1)
+
 try:
-    client     = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-    client.admin.command("ping")
-    db         = client[DB_NAME]
+    client = MongoClient(
+        MONGO_URI,
+        serverSelectionTimeoutMS=20000,
+        tls=True,
+        tlsAllowInvalidCertificates=True,
+        tlsAllowInvalidHostnames=True,
+        retryWrites=True
+    )
+    # Test the connection
+    client.admin.command('ping')
+    db = client[DB_NAME]
     collection = db["expenses"]
-    collection.create_index([("date", DESCENDING)])
-    collection.create_index([("category", ASCENDING)])
-    print(f"✅ Connected to MongoDB: {MONGO_URI} → database '{DB_NAME}'")
-except (ConnectionFailure, ServerSelectionTimeoutError) as e:
+    print("✅ Connected to MongoDB Atlas")
+except Exception as e:
     print(f"❌ MongoDB connection failed: {e}")
-    print("   Set MONGO_URI in your .env file or ensure MongoDB is running.")
-    raise SystemExit(1)
+    print("   Check MONGO_URI and network access (allow 0.0.0.0/0 in Atlas)")
+    sys.exit(1)
 
 # ─────────────────────────────────────────────
 # Constants
